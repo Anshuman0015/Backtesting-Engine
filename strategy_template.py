@@ -1,4 +1,8 @@
 class Strategy:
+    def __init__(self):
+        self.equity = 0
+        self.capital = 0
+        
     def signal(self, bar, holding_quantity, active_received):
         quantity = holding_quantity
         active = active_received

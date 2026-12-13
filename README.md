@@ -11,6 +11,7 @@ Built for **Trumble**, the algorithmic trading event at Parsec, IIT Dharwad. Re-
 - **Margin based on equity, not cash.** A trade that increases exposure is rejected if `|position after trade| × price + fee > equity`. Using cash alone would count short-sale proceeds as your own money and allow unlimited shorting.
 - **Risk-reducing trades are always allowed**, so a losing position can always be closed.
 - **Liquidation.** When equity reaches 0, the position is closed at the next open and the run stops.
+- **Strategies see their current equity and cash** (`self.equity`, `self.capital`), set by the engine before every call, so positions can be sized as a fraction of the account.
 - **Percentage fees** on every fill.
 - **Data validation on load:** missing columns, non-numeric values, NaN and infinity, non-positive prices, `high`/`low` inconsistent with `open`/`close`, and a non-increasing index. Every error names the line in the file.
 - **Metrics:** total return, max drawdown, Sharpe ratio (with an optional risk-free rate), round-trip trade count and win rate.
@@ -78,10 +79,16 @@ Copy `strategy_template.py`, and fill in `signal`:
 
 ```python
 class Strategy:
+    def __init__(self):
+        self.equity = 0      # set by the engine before every call to signal
+        self.capital = 0     # set by the engine before every call to signal
+
     def signal(self, bar, holding_quantity, active_received):
         # bar:               the bar that just closed (bar.open, bar.close, bar.high, bar.low, bar.volume, bar.index)
         # holding_quantity:  your current position, from the engine
         # active_received:   True if you hold a position
+        # self.equity:       current equity = cash + position × this bar's close
+        # self.capital:      current cash
         # return:            > 0 buy, < 0 sell, 0 or None do nothing. Fills at the next bar's open.
         return None
 
@@ -89,6 +96,14 @@ class Strategy:
         # optional: called when an order is rejected. Your position did not change.
         return
 ```
+
+Example: size a new position at 90% of current equity.
+
+```python
+units = 0.9 * self.equity / bar.close
+```
+
+`self.equity` and `self.capital` are overwritten by the engine on every bar, so don't use those two names for anything else in your strategy.
 
 ## How a bar is processed
 
@@ -126,6 +141,5 @@ About **2.8 s for 1,000,000 bars**, end to end (load, run and metrics).
 ## Limitations and roadmap
 
 - Single asset only; market orders only (no limit or stop orders); no slippage model.
-- Strategies see their position but not their equity, so position sizing has to use a fixed capital figure.
-- Strategies run in the same process as the engine, so a strategy could read files or engine state. A competition setting should run each submission in its own process.
+- Strategies run in the same process as the engine, so a malicious strategy could read the data file ahead of time or modify engine state. For competitions, each submission should run in a separate, sandboxed process that receives bars one at a time.
 - **Planned:** multiple assets sharing one cash balance, walk-forward validation, parallel parameter sweeps, and a **C++ port** benchmarked against this version.

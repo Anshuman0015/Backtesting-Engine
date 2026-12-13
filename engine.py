@@ -36,6 +36,8 @@ class engine:
         if self.equity[-1] <= 0:
             self.pending_order = (-self.quantity)
         else:
+            self.strat.equity = self.equity[-1]
+            self.strat.capital = self.capital
             order = self.strat.signal(bar, self.quantity, self.active)
             if order is not None and (isinstance(order, bool) or not isinstance(order, numbers.Real) or not math.isfinite(order)):
                 raise ValueError(f"bar {bar.index}, invalid order: {order}")
