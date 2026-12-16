@@ -25,7 +25,7 @@ def load_bar(path:str) -> pd.DataFrame:
         if c not in data.columns:
             data[c] = np.nan
 
-    data = data[REQUIRED]
+    data = data[REQUIRED]         
 
     non_nums = [c for c in provided if not is_numeric_dtype(data[c])]
     if non_nums:

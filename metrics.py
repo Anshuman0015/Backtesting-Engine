@@ -38,6 +38,9 @@ def sharpe(equity, k = 365, rf = 0.0):
     return sharpe_ratio
 
 def trades(trade_book):
+    if not trade_book:
+        return []
+    
     current_qty = 0
     avg = 0
     pnl = 0

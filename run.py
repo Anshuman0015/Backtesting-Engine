@@ -9,9 +9,19 @@ MIN_TRADES = None
 k = 365*24*60
 FEE = 0.08
 INITIAL_CAP = 10000
+WARM_UP = 14*24*60   # in number of bars
 
-def report(account, k, MIN_TRADES):
-    trips = trades(account.trade_book)
+def report(account, last_bar, k, MIN_TRADES):
+    if not account.equity:
+        raise ValueError("No equity recorded, probably warmup bars are more than the given bars.")
+
+    book = list(account.trade_book)                 # forcefully closing any active position after backtesting ends
+    if account.quantity != 0:
+        qty = -account.quantity
+        fee = abs(qty * last_bar.close) * FEE / 100
+        book.append((last_bar.index, last_bar.close, qty, fee))
+    trips = trades(book)
+    
     rows = [
         ("Final equity",  f"{account.equity[-1]:.2f}"),
         ("PnL",           f"{account.pnl:+.2f}"),
@@ -43,21 +53,23 @@ def main():
     
     data = load_bar(path)
 
-    account = engine(module.Strategy(), fee=FEE, initial_cap=INITIAL_CAP)
+    account = engine(module.Strategy(), fee=FEE, initial_cap=INITIAL_CAP, warm_up=WARM_UP)
 
+    last_bar = None
     flag = False
     for row in data.itertuples(index=False):
+        bar = Bar(**row._asdict())
+        account.backtest(bar)
+
+        last_bar = row 
+
+        if flag:
+            break
         if account.equity and account.equity[-1] <= 0: 
             flag = True
             print(f"Equity hits 0, holding positions will be closed and algorithm stops at {row.index}")
 
-        bar = Bar(*row)
-        account.backtest(bar)
-
-        if flag:
-            break
-
-    report(account, k, MIN_TRADES)
+    report(account, last_bar, k, MIN_TRADES)
     
 if __name__ == "__main__":
     main()

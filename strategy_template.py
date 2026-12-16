@@ -1,7 +1,7 @@
 class Strategy:
     def __init__(self):
         self.equity = 0
-        self.capital = 0
+        self.capital = 0      # only assigned after warm up
         
     def signal(self, bar, holding_quantity, active_received):
         quantity = holding_quantity
