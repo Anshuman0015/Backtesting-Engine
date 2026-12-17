@@ -24,7 +24,7 @@ class engine:
         else:
             if self.pending_order is not None and self.pending_order !=  0:
                 qty = self.pending_order
-                if math.isclose(qty, -self.quantity, rel_tol=1e-9, abs_tol=1e-12):
+                if self.quantity != 0 and math.isclose(qty, -self.quantity, rel_tol=1e-9, abs_tol=1e-9):
                     qty = (-self.quantity)
                 cash = bar.open * qty
                 fee = abs(cash)*self.fee_pct/100
@@ -49,20 +49,22 @@ class engine:
 
 
             self.equity.append(self.capital + self.quantity*bar.close)
-        
+
             if self.equity[-1] <= 0:
-                self.pending_order = (-self.quantity)
-            else:
-                self.strat.equity = self.equity[-1]
-                self.strat.capital = self.capital
-                order = self.strat.signal(bar, self.quantity, self.active)
+                return
+        
+            self.strat.equity = self.equity[-1]
+            self.strat.capital = self.capital
+            order = self.strat.signal(bar, self.quantity, self.active)
 
-                if order is not None and (isinstance(order, bool) or not isinstance(order, numbers.Real) or not math.isfinite(order)): 
-                    raise ValueError(f"bar {bar.index}, invalid order: {order}")
+            if order is not None and (isinstance(order, bool) or not isinstance(order, numbers.Real) or not math.isfinite(order)): 
+                raise ValueError(f"bar {bar.index}, invalid order: {order}")
 
-                order = None if order is not None and abs(order) < 1e-9 else order
+            order = None if order is not None and abs(order) < 1e-9 else order
 
-                self.pending_order = order
+            order = float(order) if order is not None else order
+            
+            self.pending_order = order
 
     def failed_order(self, qty):
         fail = getattr(self.strat, "on_order_fail", None)

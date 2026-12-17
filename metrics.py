@@ -20,10 +20,10 @@ def max_drawdown(equity):
     return drawdown
 
 def sharpe(equity, k = 365, rf = 0.0):
-    if len(equity) >= 2 and equity[-2] <= 0:
-        equity = equity[:-2] + [0.0]
-    elif equity and equity[-1] <= 0:
-        equity = equity[:-1] + [0.0]
+    # if len(equity) >= 2 and equity[-2] <= 0:
+    #     equity = equity[:-2] + [0.0]
+    # elif equity and equity[-1] <= 0:
+    #     equity = equity[:-1] + [0.0]
 
     if len(equity) < 3:
         return 0.0
@@ -78,3 +78,15 @@ def win_rate(trade):
         win = win + 1 if pnl > 0 else win
 
     return win/len(trade)
+
+def calmar(max_drawdown, equity, k):
+    if len(equity) < 2 or max_drawdown == 0 or equity[-1] <= 0:
+        return None
+
+    try:
+        returns = (equity[-1] / equity[0])**(k/(len(equity)-1)) - 1
+        ratio = returns / max_drawdown
+    except OverflowError:
+        return None
+
+    return ratio if math.isfinite(ratio) else None

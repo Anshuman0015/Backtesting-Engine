@@ -31,6 +31,9 @@ def load_bar(path:str) -> pd.DataFrame:
     if non_nums:
         raise TypeError(f"Non-numeric values in {non_nums}.")
 
+    if not data["index"].diff().iloc[1:].eq(1).all():
+        raise ValueError("Index must be consecutive.")
+
     bad = data[provided].isna().any(axis=1)
     bad |= ~np.isfinite(data[provided]).all(axis=1) 
     prices = [c for c in PRICE_COLS if c in provided]
